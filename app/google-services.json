@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "524306240175",
+    "project_id": "planer-aktywnosci-studenckiej",
+    "storage_bucket": "planer-aktywnosci-studenckiej.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:524306240175:android:013e950dfc41e61ad23a5a",
+        "android_client_info": {
+          "package_name": "com.example.planer_aktywnosci_studenckiej"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJ93ZFH_d1vmlEcrlkTntwKF7UBpIfHmg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
