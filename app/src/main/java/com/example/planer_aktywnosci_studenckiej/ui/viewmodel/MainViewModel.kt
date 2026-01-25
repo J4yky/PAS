@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import android.content.Context
 import androidx.core.content.edit
+import com.example.planer_aktywnosci_studenckiej.data.model.SubjectType
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = FirebaseRepository()
@@ -70,9 +71,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _isDarkMode.value = enabled
     }
 
-    fun addSubject(name: String, color: Int) {
+    fun addSubject(name: String, color: Int, type: SubjectType) {
         viewModelScope.launch {
-            repository.addSubject(Subject(name = name, color = color))
+            repository.addSubject(Subject(name = name, color = color, type = type))
         }
     }
 
@@ -116,7 +117,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteSubject(subjectId: String) {
-        viewModelScope.launch { repository.deleteSubject(subjectId) }
+        viewModelScope.launch {
+            repository.deleteSubjectWithActivities(subjectId)
+        }
     }
 
     fun updateSubjectColor(subjectId: String, newColor: Int) {

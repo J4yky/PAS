@@ -126,4 +126,21 @@ class FirebaseRepository {
             e.printStackTrace()
         }
     }
+
+    suspend fun deleteSubjectWithActivities(subjectId: String) {
+        try {
+            val activitiesSnapshot = subjectsCollection.document(subjectId)
+                .collection("activities")
+                .get()
+                .await()
+
+            for (document in activitiesSnapshot.documents) {
+                document.reference.delete().await()
+            }
+
+            subjectsCollection.document(subjectId).delete().await()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
 }

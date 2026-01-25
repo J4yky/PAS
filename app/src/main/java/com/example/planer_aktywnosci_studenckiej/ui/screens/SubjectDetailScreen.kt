@@ -17,6 +17,8 @@ import com.example.planer_aktywnosci_studenckiej.data.model.StudentActivity
 import com.example.planer_aktywnosci_studenckiej.ui.viewmodel.MainViewModel
 import java.util.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 
 @SuppressLint("DefaultLocale")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,6 +43,8 @@ fun SubjectDetailScreen(subjectId: String, viewModel: MainViewModel) {
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDateMillis)
     val timePickerState = rememberTimePickerState(initialHour = selectedHour, initialMinute = selectedMinute, is24Hour = true)
 
+    var selectedActivityType by remember { mutableStateOf(com.example.planer_aktywnosci_studenckiej.data.model.ActivityType.OTHER) }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text("Zadania dla przedmiotu") }) }
     ) { padding ->
@@ -51,6 +55,27 @@ fun SubjectDetailScreen(subjectId: String, viewModel: MainViewModel) {
                 label = { Text("Nazwa zadania (np. Kolokwium)") },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Text(
+                "Typ zadania:",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                com.example.planer_aktywnosci_studenckiej.data.model.ActivityType.entries.forEach { type ->
+                    FilterChip(
+                        selected = selectedActivityType == type,
+                        onClick = { selectedActivityType = type },
+                        label = { Text(type.displayName) }
+                    )
+                }
+            }
 
             OutlinedButton(
                 onClick = { showDatePicker = true },
@@ -138,6 +163,7 @@ fun SubjectDetailScreen(subjectId: String, viewModel: MainViewModel) {
                         val newTask = StudentActivity(
                             subjectId = subjectId,
                             title = title,
+                            type = selectedActivityType,
                             deadlineTimestamp = finalCalendar.timeInMillis,
                             isAllDay = isAllDay,
                             isCompleted = false,
@@ -160,18 +186,22 @@ fun SubjectDetailScreen(subjectId: String, viewModel: MainViewModel) {
                 items(activities) { activity ->
                     ListItem(
                         headlineContent = {
-                            Text(
-                                text = activity.title,
-                                style = if (activity.isCompleted)
-                                    MaterialTheme.typography.bodyLarge.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
-                                else MaterialTheme.typography.bodyLarge
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = activity.title,
+                                    style = if (activity.isCompleted)
+                                        MaterialTheme.typography.bodyLarge.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
+                                    else MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                com.example.planer_aktywnosci_studenckiej.ui.components.ActivityTag(type = activity.type)
+                            }
                         },
                         supportingContent = {
                             Text("Termin: ${formatTimestamp(activity.deadlineTimestamp, activity.isAllDay)}")
                         },
                         trailingContent = {
-                            Row {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
                                     checked = activity.isCompleted,
                                     onCheckedChange = { viewModel.toggleActivityStatus(activity) }

@@ -1,4 +1,5 @@
 package com.example.planer_aktywnosci_studenckiej.data.model
+
 import com.google.firebase.firestore.PropertyName
 
 data class StudentActivity(
@@ -6,10 +7,8 @@ data class StudentActivity(
     val subjectId: String = "",
     val title: String = "",
     val type: ActivityType = ActivityType.OTHER,
-    val description: String = "",
     val deadlineTimestamp: Long = 0,
     val reminderTimestamp: Long = 0,
-    val priority: Priority = Priority.LOW,
 
     @get:PropertyName("completed")
     @set:PropertyName("completed")
