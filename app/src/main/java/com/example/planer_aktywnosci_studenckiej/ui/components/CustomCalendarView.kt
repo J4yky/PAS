@@ -19,6 +19,7 @@ import com.example.planer_aktywnosci_studenckiej.data.model.StudentActivity
 import com.example.planer_aktywnosci_studenckiej.data.model.Subject
 import com.example.planer_aktywnosci_studenckiej.ui.screens.isSameDay
 import java.util.*
+import androidx.compose.foundation.border
 
 @Composable
 fun CustomCalendarGrid(
@@ -81,6 +82,8 @@ fun CustomCalendarGrid(
                             val cellDate = (displayMonth.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, dayNum) }
                             val isSelected = isSameDay(cellDate.timeInMillis, selectedDate.timeInMillis)
 
+                            val today = Calendar.getInstance()
+                            val isToday = isSameDay(cellDate.timeInMillis, today.timeInMillis)
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
@@ -89,6 +92,11 @@ fun CustomCalendarGrid(
                                     .background(
                                         if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                                         CircleShape
+                                    )
+                                    .then(
+                                        if (isToday) {
+                                            Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                        } else Modifier
                                     )
                                     .padding(4.dp)
                             ) {

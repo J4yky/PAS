@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.planer_aktywnosci_studenckiej.ui.viewmodel.MainViewModel
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.ui.graphics.Color
@@ -25,6 +26,9 @@ import com.example.planer_aktywnosci_studenckiej.data.model.ActivityType
 import com.example.planer_aktywnosci_studenckiej.data.model.StudentActivity
 import java.util.Calendar
 import com.example.planer_aktywnosci_studenckiej.data.model.SubjectType
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,107 +148,179 @@ fun SubjectsTabContent(
     onColorClick: (String) -> Unit,
     onDeleteSubject: (String) -> Unit
 ) {
+    val sortedPriorityTasks = priorityTasks.sortedBy { it.deadlineTimestamp }
+    var sortOrder by remember { mutableStateOf("nazwa") }
+    var showSortMenu by remember { mutableStateOf(false) }
+
+    val filteredAndSortedSubjects = subjects
+        .filter { it.id != "CONSULTATIONS_ID" }
+        .let { list ->
+            when (sortOrder) {
+                "nazwa" -> list.sortedBy { it.name.lowercase() }
+                "typ" -> list.sortedBy { it.type.displayName }
+                else -> list
+            }
+        }
+
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         item {
-            Text("Priorytety (najbliższe 7 dni)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                "Priorytety (najbliższe 7 dni)",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
             Spacer(modifier = Modifier.height(8.dp))
         }
 
         if (priorityTasks.isEmpty()) {
             item { Text("Brak pilnych zadań.", style = MaterialTheme.typography.bodyMedium) }
         } else {
-            items(priorityTasks) { task ->
+            items(sortedPriorityTasks) { task ->
                 val subject = subjects.find { it.id == task.subjectId }
 
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
                     ),
                     border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        Color(subject?.color ?: 0xFF000000.toInt())
+                        2.dp,
+                        Color(subject?.color ?: 0xFF888888.toInt())
                     )
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = subject?.name ?: "Nieznany",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color(subject?.color ?: 0xFF000000.toInt()),
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            com.example.planer_aktywnosci_studenckiej.ui.components.ActivityTag(type = task.type)
-                        }
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = subject?.name ?: "Nieznany przedmiot",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color(subject?.color ?: 0xFF888888.toInt()),
+                            fontWeight = FontWeight.ExtraBold
+                        )
 
                         Text(
                             text = task.title,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 4.dp)
+                            fontWeight = FontWeight.Bold
                         )
 
-                        Text(
-                            text = "Termin: ${formatTimestamp(task.deadlineTimestamp, task.isAllDay)}",
-                            style = MaterialTheme.typography.bodySmall
+                        com.example.planer_aktywnosci_studenckiej.ui.components.ActivityTag(
+                            type = task.type,
+                            modifier = Modifier.padding(vertical = 4.dp)
                         )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.AccessTime,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Termin: ${
+                                    formatTimestampWithDay(
+                                        task.deadlineTimestamp,
+                                        task.isAllDay
+                                    )
+                                }",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        item {
-            Spacer(modifier = Modifier.height(24.dp))
-            Text("Moje Przedmioty", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
-        }
+            item {
+                Spacer(modifier = Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Moje Przedmioty",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
 
-        items(subjects.filter { it.id != "CONSULTATIONS_ID" }) { subject ->
-            ListItem(
-                modifier = Modifier.clickable { onSubjectClick(subject.id) },
-                headlineContent = {
-                    Text(subject.name, fontWeight = FontWeight.Bold)
-                },
-                supportingContent = {
-                    Column {
-                        Surface(
-                            modifier = Modifier.padding(vertical = 4.dp),
-                            color = Color(subject.color).copy(alpha = 0.1f),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-                        ) {
-                            Text(
-                                text = subject.type.displayName,
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                color = Color(subject.color),
-                                fontWeight = FontWeight.SemiBold
+                    Box {
+                        IconButton(onClick = { showSortMenu = true }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Sort,
+                                contentDescription = "Sortuj"
                             )
                         }
-                        Text("Kliknij, aby zarządzać zadaniami")
-                    }
-                },
-                leadingContent = {
-                    Surface(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clickable { onColorClick(subject.id) }
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-                        color = Color(subject.color),
-                        shape = CircleShape
-                    ) {}
-                },
-                trailingContent = {
-                    IconButton(onClick = { onDeleteSubject(subject.id) }) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = "Usuń",
-                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
-                        )
+                        DropdownMenu(
+                            expanded = showSortMenu,
+                            onDismissRequest = { showSortMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Alfabetycznie (A-Z)") },
+                                onClick = { sortOrder = "nazwa"; showSortMenu = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Po typie zajęć") },
+                                onClick = { sortOrder = "typ"; showSortMenu = false }
+                            )
+                        }
                     }
                 }
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            items(filteredAndSortedSubjects) { subject ->
+                ListItem(
+                    modifier = Modifier.clickable { onSubjectClick(subject.id) },
+                    headlineContent = {
+                        Text(subject.name, fontWeight = FontWeight.Bold)
+                    },
+                    supportingContent = {
+                        Column {
+                            Surface(
+                                modifier = Modifier.padding(vertical = 4.dp),
+                                color = Color(subject.color).copy(alpha = 0.1f),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                            ) {
+                                Text(
+                                    text = subject.type.displayName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    color = Color(subject.color),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Text("Kliknij, aby zarządzać zadaniami")
+                        }
+                    },
+                    leadingContent = {
+                        Surface(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clickable { onColorClick(subject.id) }
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant,
+                                    CircleShape
+                                ),
+                            color = Color(subject.color),
+                            shape = CircleShape
+                        ) {}
+                    },
+                    trailingContent = {
+                        IconButton(onClick = { onDeleteSubject(subject.id) }) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Usuń",
+                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
+                            )
+                        }
+                    }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp
+                )
+            }
         }
     }
 }
@@ -272,7 +348,11 @@ fun ConsultationsTabContent(
                     trailingContent = {
                         Row {
                             IconButton(onClick = { viewModel.deleteActivity(consultation) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Usuń", tint = MaterialTheme.colorScheme.error)
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = "Usuń",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
                             }
                             TextButton(onClick = { onToggleStatus(consultation) }) {
                                 Text(if (consultation.isCompleted) "Wypisz się" else "Zapisz się")
@@ -292,7 +372,10 @@ fun ColorPickerDialog(onDismiss: () -> Unit, onColorSelected: (Int) -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Wybierz kolor") },
         text = {
-            Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 val colors = listOf(
                     0xFFE57373, // Jasny Czerwony
                     0xFFF06292, // Różowy
@@ -306,10 +389,12 @@ fun ColorPickerDialog(onDismiss: () -> Unit, onColorSelected: (Int) -> Unit) {
                     0xFFDCE775, // Limonkowy
                     0xFFFFF176, // Żółty
                     0xFFFFB74D, // Pomarańczowy
-                    0xFFA1887F)
+                    0xFFA1887F
+                )
                 colors.forEach { colorLong ->
                     Surface(
-                        modifier = Modifier.size(40.dp).clickable { onColorSelected(colorLong.toInt()) },
+                        modifier = Modifier.size(40.dp)
+                            .clickable { onColorSelected(colorLong.toInt()) },
                         color = Color(colorLong),
                         shape = CircleShape
                     ) {}
@@ -391,7 +476,13 @@ fun AddSubjectDialog(
         },
         confirmButton = {
             Button(
-                onClick = { if (subjectName.isNotBlank()) onConfirm(subjectName, selectedColor, selectedType) },
+                onClick = {
+                    if (subjectName.isNotBlank()) onConfirm(
+                        subjectName,
+                        selectedColor,
+                        selectedType
+                    )
+                },
                 enabled = subjectName.isNotBlank()
             ) { Text("Dodaj") }
         },
@@ -431,7 +522,10 @@ fun AddConsultationDialog(onDismiss: () -> Unit, onConfirm: (String, Long) -> Un
                 )
 
                 Text("Wybierz dzień tygodnia:", style = MaterialTheme.typography.labelMedium)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
                     daysOfWeek.forEach { (label, value) ->
                         FilterChip(
                             selected = selectedDay == value,
@@ -445,7 +539,15 @@ fun AddConsultationDialog(onDismiss: () -> Unit, onConfirm: (String, Long) -> Un
                     onClick = { showTimePicker = true },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Godzina: ${String.format("%02d:%02d", timePickerState.hour, timePickerState.minute)}")
+                    Text(
+                        "Godzina: ${
+                            String.format(
+                                "%02d:%02d",
+                                timePickerState.hour,
+                                timePickerState.minute
+                            )
+                        }"
+                    )
                 }
             }
         },
@@ -477,5 +579,11 @@ fun AddConsultationDialog(onDismiss: () -> Unit, onConfirm: (String, Long) -> Un
             TimePicker(state = timePickerState)
         }
     }
+}
+
+fun formatTimestampWithDay(timestamp: Long, isAllDay: Boolean): String {
+    val locale = java.util.Locale("pl")
+    val pattern = if (isAllDay) "EEEE, d MMMM yyyy" else "EEEE, d MMMM yyyy, HH:mm"
+    return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(timestamp))
 }
 

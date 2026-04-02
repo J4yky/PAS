@@ -14,7 +14,10 @@ import androidx.compose.ui.unit.sp
 import com.example.planer_aktywnosci_studenckiej.data.model.ActivityType
 
 @Composable
-fun ActivityTag(type: ActivityType) {
+fun ActivityTag(
+    type: ActivityType,
+    modifier: Modifier = Modifier
+) {
 
     val containerColor = when(type) {
         ActivityType.TEST -> Color(0xFFFFEBEE)
